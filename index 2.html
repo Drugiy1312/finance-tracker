@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finance">
+<link rel="manifest" href="manifest.json">
+<title>Finance Tracker</title>
+<style>
+:root{--bg:#f2f5f9;--ink:#152238;--muted:#718096;--card:#fff;--line:#e4eaf1;--green:#14865a;--red:#c34b4b;--blue:#3867b2;--navy:#101827;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 20px}
+.headerrow{display:flex;justify-content:space-between;align-items:center;gap:10px}.brand{font-weight:850;letter-spacing:.6px;font-size:20px}.sub{color:#b8c5d8;font-size:12px;margin-top:5px}
+main{max-width:850px;margin:auto;padding:16px}
+.periodbar{display:flex;gap:8px;overflow:auto;padding:2px 0 12px;scrollbar-width:none}.periodbar button{white-space:nowrap;border:1px solid var(--line);background:white;color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:650}.periodbar button.active{background:var(--navy);color:white;border-color:var(--navy)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;min-width:0;box-shadow:0 3px 12px #14213b08}.card .label{font-size:11px;color:var(--muted);font-weight:750;letter-spacing:.5px}.card .value{font-size:clamp(17px,4.8vw,23px);font-weight:850;margin-top:8px;overflow-wrap:anywhere}.green{color:var(--green)}.red{color:var(--red)}.blue{color:var(--blue)}
+.section{margin-top:18px}.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.section h2{font-size:16px;margin:0}
+.panel{background:white;border:1px solid var(--line);border-radius:var(--radius);padding:15px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.action{border:0;border-radius:14px;padding:14px 7px;font-weight:750;font-size:13px;color:white}.action.income{background:var(--green)}.action.expense{background:var(--red)}.action.saving{background:var(--blue)}
+form{display:grid;gap:10px}label{font-size:12px;font-weight:700;color:#526176}input,select,textarea{width:100%;border:1px solid #dbe3ec;border-radius:12px;padding:13px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit}textarea{resize:vertical;min-height:44px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary{border:0;border-radius:13px;background:var(--navy);color:white;padding:14px;font-size:15px;font-weight:800}.secondary{border:1px solid var(--line);background:white;color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:700}
+.hidden{display:none!important}.item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border-bottom:0}.itemtitle{font-weight:750;font-size:14px}.itemmeta{font-size:12px;color:var(--muted);margin-top:4px}.itemamount{text-align:right;font-weight:800;white-space:nowrap}.barrow{margin:13px 0}.barlabel{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}.track{height:9px;background:#edf1f6;border-radius:99px;overflow:hidden}.fill{height:100%;background:#567fc2;border-radius:99px}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:20px 8px}.smallnote{font-size:12px;color:var(--muted);line-height:1.45}.goalrow{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin:8px 0}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#17243a;color:white;padding:12px 16px;border-radius:12px;box-shadow:0 6px 24px #0003;z-index:10;display:none;max-width:90%;font-size:13px}
+.modal{position:fixed;inset:0;background:#10182788;display:flex;align-items:flex-end;justify-content:center;z-index:5;padding:12px}.sheet{background:white;border-radius:22px 22px 14px 14px;padding:20px;width:100%;max-width:560px;max-height:92dvh;overflow:auto}.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sheethead h2{margin:0;font-size:18px}.close{border:0;background:#eef2f7;border-radius:50%;width:34px;height:34px;font-size:20px}
+@media(min-width:650px){.cards{grid-template-columns:repeat(4,1fr)}.modal{align-items:center}.sheet{border-radius:22px}.actions{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="headerrow"><div><div class="brand">FINANCE TRACKER</div><div class="sub">Особистий фінансовий кабінет</div></div><div style="font-size:25px">₴</div></div></header>
+<main>
+  <div class="periodbar" id="periods">
+    <button data-period="month" class="active">Місяць</button>
+    <button data-period="3">3 місяці</button>
+    <button data-period="6">Пів року</button>
+    <button data-period="12">Рік</button>
+    <button data-period="all">Увесь час</button>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="label">ДОХОДИ</div><div class="value green" id="incomeTotal">0 ₴</div></div>
+    <div class="card"><div class="label">ВИТРАТИ</div><div class="value red" id="expenseTotal">0 ₴</div></div>
+    <div class="card"><div class="label">ВІДКЛАДЕНО</div><div class="value blue" id="savingTotal">0 ₴</div></div>
+    <div class="card"><div class="label">ВІЛЬНИЙ ЗАЛИШОК</div><div class="value" id="balanceTotal">0 ₴</div></div>
+  </div>
+  <div class="section">
+    <div class="sectionhead"><h2>Швидке додавання</h2></div>
+    <div class="actions">
+      <button class="action income" data-open="income">＋ Дохід</button>
+      <button class="action expense" data-open="expense">－ Витрата</button>
+      <button class="action saving" data-open="saving">＋ Заощадження</button>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sectionhead"><h2>Витрати за категоріями</h2><span class="smallnote" id="periodLabel"></span></div>
+    <div class="panel" id="categoryStats"></div>
+  </div>
+  <div class="section">
+    <div class="sectionhead"><h2>Ціль накопичення</h2><button class="secondary" id="editGoal">Налаштувати</button></div>
+    <div class="panel" id="goalPanel"></div>
+  </div>
+  <div class="section">
+    <div class="sectionhead"><h2>Історія операцій</h2><span class="smallnote" id="recordCount"></span></div>
+    <div class="panel" id="history"></div>
+  </div>
+  <div class="section">
+    <div class="sectionhead"><h2>Резервна копія</h2></div>
+    <div class="panel">
+      <div class="smallnote" style="margin-bottom:12px">Дані зберігаються локально в цьому браузері на цьому iPhone. Регулярно експортуй резервну копію, щоб не втратити записи під час очищення даних Safari або зміни пристрою.</div>
+      <div class="row2"><button class="secondary" id="exportBtn">Експорт даних</button><button class="secondary" id="importBtn">Імпорт даних</button></div>
+      <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+    </div>
+  </div>
+  <footer>Finance Tracker · Дані залишаються на твоєму пристрої</footer>
+</main>
+
+<div class="modal hidden" id="entryModal">
+ <div class="sheet">
+  <div class="sheethead"><h2 id="modalTitle">Новий запис</h2><button class="close" data-close>×</button></div>
+  <form id="entryForm">
+   <input type="hidden" id="entryId">
+   <div><label for="kind">Тип операції</label><select id="kind"><option>Дохід</option><option>Витрата</option><option>Заощадження</option></select></div>
+   <div><label for="category">Категорія</label><select id="category"></select></div>
+   <div class="row2">
+    <div><label for="amount">Сума, грн</label><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="0,00"></div>
+    <div><label for="entryDate">Дата</label><input id="entryDate" type="date" required></div>
+   </div>
+   <div><label for="note">Коментар</label><input id="note" maxlength="120" placeholder="Необов'язково"></div>
+   <button class="primary" type="submit">Зберегти запис</button>
+   <button class="secondary hidden" type="button" id="deleteEntry">Видалити запис</button>
+  </form>
+ </div>
+</div>
+
+<div class="modal hidden" id="goalModal">
+ <div class="sheet">
+  <div class="sheethead"><h2>Ціль накопичення</h2><button class="close" data-close>×</button></div>
+  <form id="goalForm">
+   <div><label for="goalName">Назва цілі</label><input id="goalName" maxlength="60" placeholder="Наприклад, резервний фонд"></div>
+   <div><label for="goalAmount">Сума цілі, грн</label><input id="goalAmount" type="number" min="1" step="0.01" required inputmode="decimal"></div>
+   <div><label for="goalDeadline">Бажана дата</label><input id="goalDeadline" type="date"></div>
+   <button class="primary" type="submit">Зберегти ціль</button>
+  </form>
+ </div>
+</div>
+<div id="toast"></div>
+<script>
+const EXPENSE_CATEGORIES = ["Пальне","Їжа","Хуйня","Одяг","Робота","Розваги"];
+const INCOME_CATEGORIES = ["Зарплата","Премія","Інший дохід"];
+const STORAGE_KEY = "finance-tracker-data-v1";
+let data = loadData();
+let period = "month";
+
+function loadData(){
+  try { const parsed=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+    return {transactions:Array.isArray(parsed.transactions)?parsed.transactions:[], goal:parsed.goal||{name:"",amount:0,deadline:""}};
+  } catch(e){ return {transactions:[],goal:{name:"",amount:0,deadline:""}}; }
+}
+function persist(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+function fmt(n){return new Intl.NumberFormat("uk-UA",{style:"currency",currency:"UAH",maximumFractionDigits:2}).format(n||0);}
+function isoToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function startFor(p){
+  if(p==="all") return "0000-01-01";
+  const d=new Date(); d.setHours(0,0,0,0);
+  if(p==="month") d.setDate(1); else d.setMonth(d.getMonth()-Number(p));
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function selectedRows(){const start=startFor(period),end=isoToday();return data.transactions.filter(t=>t.date>=start&&t.date<=end);}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toast(msg){const el=document.getElementById("toast");el.textContent=msg;el.style.display="block";setTimeout(()=>el.style.display="none",2300);}
+function render(){
+  const rows=selectedRows();
+  const sum=(kind)=>rows.filter(t=>t.kind===kind).reduce((a,t)=>a+t.amount,0);
+  const income=sum("Дохід"),expenses=sum("Витрата"),savings=sum("Заощадження"),balance=income-expenses-savings;
+  document.getElementById("incomeTotal").textContent=fmt(income);
+  document.getElementById("expenseTotal").textContent=fmt(expenses);
+  document.getElementById("savingTotal").textContent=fmt(savings);
+  const bal=document.getElementById("balanceTotal");bal.textContent=fmt(balance);bal.className="value "+(balance<0?"red":"");
+  document.getElementById("periodLabel").textContent=period==="all"?"за весь час":`від ${startFor(period)}`;
+  const stats=document.getElementById("categoryStats");
+  stats.innerHTML=EXPENSE_CATEGORIES.map(cat=>{
+    const total=rows.filter(t=>t.kind==="Витрата"&&t.category===cat).reduce((a,t)=>a+t.amount,0);
+    const pct=expenses?total/expenses*100:0;
+    return `<div class="barrow"><div class="barlabel"><strong>${escapeHtml(cat)}</strong><span>${fmt(total)} · ${pct.toFixed(1)}%</span></div><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+  }).join("");
+  const history=document.getElementById("history");
+  const sorted=[...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  document.getElementById("recordCount").textContent=`${sorted.length} записів`;
+  history.innerHTML=sorted.length?sorted.map(t=>{
+    const sign=t.kind==="Дохід"?"+":t.kind==="Витрата"?"−":"↗";
+    const cls=t.kind==="Дохід"?"green":t.kind==="Витрата"?"red":"blue";
+    return `<div class="item" data-id="${t.id}"><div><div class="itemtitle">${escapeHtml(t.category)}</div><div class="itemmeta">${escapeHtml(t.date)} · ${escapeHtml(t.kind)}${t.note?" · "+escapeHtml(t.note):""}</div></div><div class="itemamount ${cls}">${sign}${fmt(t.amount)}</div></div>`;
+  }).join(""):`<div class="empty">Поки що немає операцій за цей період. Додай перший запис вище.</div>`;
+  history.querySelectorAll(".item").forEach(el=>el.addEventListener("click",()=>openEntry("edit",Number(el.dataset.id))));
+  renderGoal();
+}
+function renderGoal(){
+  const g=data.goal||{},panel=document.getElementById("goalPanel");
+  if(!g.amount){panel.innerHTML='<div class="empty">Ще не встановлено ціль накопичення. Натисни «Налаштувати».</div>';return;}
+  const total=data.transactions.filter(t=>t.kind==="Заощадження").reduce((a,t)=>a+t.amount,0);
+  const pct=Math.min(100,total/g.amount*100);
+  const remaining=Math.max(0,g.amount-total);
+  let monthly="";
+  if(g.deadline){const today=new Date(isoToday()),deadline=new Date(g.deadline+"T00:00:00");const months=Math.max(1,(deadline.getFullYear()-today.getFullYear())*12+deadline.getMonth()-today.getMonth());monthly=`<div class="goalrow"><span>Потрібно відкладати щомісяця</span><strong>${fmt(remaining/months)}</strong></div>`;}
+  panel.innerHTML=`<div class="goalrow"><strong>${escapeHtml(g.name||"Моя ціль")}</strong><strong>${fmt(total)} / ${fmt(g.amount)}</strong></div><div class="track" style="height:12px"><div class="fill" style="width:${pct}%"></div></div><div class="goalrow"><span>${pct.toFixed(1)}% виконано</span><strong>Залишилось ${fmt(remaining)}</strong></div>${g.deadline?`<div class="smallnote">Бажана дата: ${escapeHtml(g.deadline)}</div>`:""}${monthly}`;
+}
+function updateCategoryOptions(){
+  const kind=document.getElementById("kind").value;
+  const options=kind==="Дохід"?INCOME_CATEGORIES:kind==="Витрата"?EXPENSE_CATEGORIES:["Особисті заощадження"];
+  document.getElementById("category").innerHTML=options.map(x=>`<option>${escapeHtml(x)}</option>`).join("");
+}
+function openEntry(mode,id){
+  const modal=document.getElementById("entryModal"),form=document.getElementById("entryForm");
+  form.reset();document.getElementById("entryId").value="";
+  document.getElementById("entryDate").value=isoToday();
+  document.getElementById("deleteEntry").classList.add("hidden");
+  if(mode==="edit"){
+    const t=data.transactions.find(x=>x.id===id);if(!t)return;
+    document.getElementById("modalTitle").textContent="Редагувати запис";
+    document.getElementById("entryId").value=t.id;
+    document.getElementById("kind").value=t.kind;updateCategoryOptions();
+    document.getElementById("category").value=t.category;
+    document.getElementById("amount").value=t.amount;
+    document.getElementById("entryDate").value=t.date;
+    document.getElementById("note").value=t.note||"";
+    document.getElementById("deleteEntry").classList.remove("hidden");
+  }else{
+    document.getElementById("modalTitle").textContent=mode==="income"?"Додати дохід":mode==="expense"?"Додати витрату":"Відкласти гроші";
+    const kind=mode==="income"?"Дохід":mode==="expense"?"Витрата":"Заощадження";
+    document.getElementById("kind").value=kind;updateCategoryOptions();
+  }
+  modal.classList.remove("hidden");
+}
+document.getElementById("kind").addEventListener("change",updateCategoryOptions);
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openEntry(b.dataset.open)));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest(".modal").classList.add("hidden")));
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.add("hidden")}));
+document.getElementById("entryForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("amount").value),date=document.getElementById("entryDate").value;
+  if(!Number.isFinite(amount)||amount<=0||!date){toast("Перевір суму та дату.");return;}
+  const id=Number(document.getElementById("entryId").value);
+  const t={id:id||Date.now(),kind:document.getElementById("kind").value,category:document.getElementById("category").value,amount:Math.round(amount*100)/100,date,note:document.getElementById("note").value.trim()};
+  if(id){data.transactions=data.transactions.map(x=>x.id===id?t:x);}else data.transactions.push(t);
+  persist();render();document.getElementById("entryModal").classList.add("hidden");toast("Запис збережено.");
+});
+document.getElementById("deleteEntry").addEventListener("click",()=>{
+  const id=Number(document.getElementById("entryId").value);if(!id)return;
+  if(confirm("Видалити цей запис?")){data.transactions=data.transactions.filter(t=>t.id!==id);persist();render();document.getElementById("entryModal").classList.add("hidden");toast("Запис видалено.");}
+});
+document.querySelectorAll("#periods button").forEach(b=>b.addEventListener("click",()=>{
+  period=b.dataset.period;document.querySelectorAll("#periods button").forEach(x=>x.classList.toggle("active",x===b));render();
+}));
+document.getElementById("editGoal").addEventListener("click",()=>{
+  const g=data.goal||{};document.getElementById("goalName").value=g.name||"";document.getElementById("goalAmount").value=g.amount||"";document.getElementById("goalDeadline").value=g.deadline||"";document.getElementById("goalModal").classList.remove("hidden");
+});
+document.getElementById("goalForm").addEventListener("submit",e=>{
+  e.preventDefault();const amount=Number(document.getElementById("goalAmount").value);
+  if(amount<=0){toast("Вкажи суму цілі більше нуля.");return;}
+  data.goal={name:document.getElementById("goalName").value.trim(),amount,deadline:document.getElementById("goalDeadline").value};persist();renderGoal();document.getElementById("goalModal").classList.add("hidden");toast("Ціль збережено.");
+});
+document.getElementById("exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="finance-tracker-backup.json";a.click();URL.revokeObjectURL(url);toast("Резервну копію підготовлено.");
+});
+document.getElementById("importBtn").addEventListener("click",()=>document.getElementById("importFile").click());
+document.getElementById("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{const obj=JSON.parse(await file.text());if(!Array.isArray(obj.transactions))throw new Error("Неправильний формат резервної копії");
+    if(!confirm("Імпорт замінить поточні записи. Продовжити?"))return;
+    data={transactions:obj.transactions,goal:obj.goal||{name:"",amount:0,deadline:""}};persist();render();toast("Дані імпортовано.");
+  }catch(err){alert("Не вдалося імпортувати файл: "+err.message);}finally{e.target.value="";}
+});
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
+updateCategoryOptions();render();
+</script>
+</body></html>
